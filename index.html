@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Daybook">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#FBFAF6">
+<title>Daybook — Personal Calendar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#EDEFE8;
+    --paper:#FBFAF6;
+    --ink:#202B27;
+    --ink-soft:#5B6864;
+    --ink-faint:#93A09A;
+    --line:#D7D9CE;
+    --accent:#2F6F62;
+    --accent-soft:#DCE9E4;
+    --amber:#C08A2E;
+    --amber-soft:#F3E6CC;
+    --rust:#B15B3E;
+    --rust-soft:#F1DDD3;
+    --slate:#4C6A82;
+    --slate-soft:#DCE5EC;
+    --plum:#7A5C82;
+    --plum-soft:#E8DEEA;
+    --radius:16px;
+    --shadow: 0 10px 30px rgba(32,43,39,0.12);
+  }
+  *{box-sizing:border-box; -webkit-touch-callout:none;}
+  html,body{margin:0;padding:0; height:100%;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Inter',system-ui,-apple-system,sans-serif;
+    min-height:100vh;
+    min-height:100dvh;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: contain;
+  }
+  .app{
+    max-width:min(560px, 100vw);
+    margin:0 auto;
+    min-height:100vh;
+    min-height:100dvh;
+    background:var(--paper);
+    display:flex;
+    flex-direction:column;
+    position:relative;
+    box-shadow: var(--shadow);
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+    width:100%;
+  }
+
+  /* Header */
+  .topbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:18px 20px 4px;
+  }
+  .brand{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--ink-faint);
+  }
+  .bell-btn{
+    border:1px solid var(--line);
+    background:var(--paper);
+    border-radius:999px;
+    width:40px;height:40px;
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;
+    color:var(--ink-soft);
+    transition:background .15s ease, color .15s ease, border-color .15s ease;
+    flex-shrink:0;
+  }
+  .bell-btn.on{
+    background:var(--accent);
+    color:#fff;
+    border-color:var(--accent);
+  }
+  .bell-btn.unsupported{
+    opacity:0.4;
+  }
+  .bell-btn svg{width:17px;height:17px;}
+
+  /* Due today banner */
+  .today-banner{
+    margin:0 20px 12px;
+    padding:12px 14px;
+    background:var(--amber-soft);
+    border-radius:12px;
+    display:none;
+  }
+  .today-banner.show{display:block;}
+  .today-banner .tb-label{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--amber);
+    margin-bottom:6px;
+    display:block;
+  }
+  .today-banner .tb-item{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-size:13px;
+    padding:3px 0;
+  }
+  .today-banner .tb-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+  .today-banner .tb-time{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11.5px;
+    color:var(--ink-soft);
+    flex-shrink:0;
+  }
+  .today-banner .tb-text{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+
+  .month-header{
+    display:flex;
+    align-items:flex-end;
+    justify-content:space-between;
+    padding:6px 20px 14px;
+  }
+  .month-title{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    font-size:38px;
+    line-height:1;
+    letter-spacing:-0.01em;
+  }
+  .month-title .yr{
+    font-weight:400;
+    color:var(--ink-faint);
+    font-size:22px;
+    margin-left:6px;
+  }
+  .month-nav{
+    display:flex;
+    gap:8px;
+    align-items:center;
+  }
+  .nav-btn{
+    border:1px solid var(--line);
+    background:transparent;
+    border-radius:10px;
+    width:40px;height:40px;
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;
+    color:var(--ink);
+    flex-shrink:0;
+  }
+  .nav-btn:active{background:var(--accent-soft);}
+  .today-tab{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--accent);
+    background:var(--accent-soft);
+    border:none;
+    border-radius:8px;
+    padding:8px 10px;
+    cursor:pointer;
+    position:relative;
+    top:-2px;
+  }
+
+  /* Weekday row */
+  .weekdays{
+    display:grid;
+    grid-template-columns:repeat(7,1fr);
+    padding:0 12px;
+    margin-top:4px;
+  }
+  .weekdays div{
+    text-align:center;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    letter-spacing:0.06em;
+    color:var(--ink-faint);
+    padding:6px 0;
+    text-transform:uppercase;
+  }
+
+  /* Grid */
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(7,1fr);
+    gap:4px;
+    padding:2px 12px 14px;
+    touch-action: pan-y;
+    animation: fadeSlide .18s ease;
+  }
+  @keyframes fadeSlide{
+    from{opacity:0; transform:translateX(6px);}
+    to{opacity:1; transform:translateX(0);}
+  }
+  .cell{
+    aspect-ratio:1/1;
+    border-radius:12px;
+    background:transparent;
+    border:1px solid transparent;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:flex-start;
+    padding-top:8px;
+    cursor:pointer;
+    position:relative;
+    transition:background .12s ease, border-color .12s ease;
+  }
+  .cell.pad{cursor:default;}
+  .cell:not(.pad):active{background:var(--accent-soft);}
+  .cell .num{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:14px;
+    color:var(--ink);
+  }
+  .cell.pad .num{visibility:hidden;}
+  .cell.today{
+    border-color:var(--amber);
+  }
+  .cell.today .num{
+    color:var(--amber);
+    font-weight:600;
+  }
+  .cell.selected{
+    background:var(--accent);
+  }
+  .cell.selected .num{color:#fff;font-weight:600;}
+  .dots{
+    display:flex;
+    gap:3px;
+    margin-top:5px;
+    flex-wrap:wrap;
+    justify-content:center;
+    max-width:32px;
+  }
+  .dot{width:5px;height:5px;border-radius:50%;}
+
+  .hint{
+    padding:0 20px 18px;
+    font-size:12.5px;
+    color:var(--ink-faint);
+    line-height:1.5;
+  }
+  .hint b{color:var(--ink-soft);}
+
+  /* Sheet */
+  .scrim{
+    position:fixed;inset:0;
+    background:rgba(20,26,24,0.42);
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .2s ease;
+    z-index:20;
+  }
+  .scrim.show{opacity:1;pointer-events:auto;}
+  .sheet{
+    position:fixed;
+    left:50%;
+    bottom:0;
+    transform:translate(-50%, 100%);
+    width:100%;
+    max-width:520px;
+    max-height:82vh;
+    background:var(--paper);
+    border-radius:22px 22px 0 0;
+    box-shadow:0 -10px 40px rgba(0,0,0,0.25);
+    z-index:21;
+    transition:transform .28s cubic-bezier(.2,.8,.2,1);
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+  }
+  .sheet.show{transform:translate(-50%,0);}
+  .sheet-handle{
+    width:36px;height:4px;
+    background:var(--line);
+    border-radius:99px;
+    margin:10px auto 4px;
+  }
+  .sheet-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:6px 20px 10px;
+    border-bottom:1px solid var(--line);
+  }
+  .sheet-date{
+    font-family:'Fraunces',serif;
+    font-size:21px;
+    font-weight:600;
+  }
+  .sheet-close{
+    border:none;background:transparent;color:var(--ink-faint);
+    font-size:24px; cursor:pointer; padding:8px 10px;
+    line-height:1;
+  }
+  .sheet-body{
+    padding:14px 20px 20px;
+    overflow-y:auto;
+  }
+  .notes-list{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    margin-bottom:16px;
+  }
+  .empty-note{
+    font-size:13px;
+    color:var(--ink-faint);
+    padding:10px 0;
+  }
+  .note-item{
+    display:flex;
+    align-items:flex-start;
+    gap:10px;
+    padding:10px 12px;
+    background:var(--bg);
+    border-radius:12px;
+    border-left:4px solid var(--accent);
+  }
+  .note-item .n-tick{
+    width:9px;height:9px;border-radius:50%;
+    margin-top:5px;flex-shrink:0;
+  }
+  .note-item .n-body{flex:1; min-width:0;}
+  .note-item .n-text{font-size:14px; line-height:1.4; word-break:break-word;}
+  .note-item .n-meta{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    color:var(--ink-faint);
+    margin-top:3px;
+    display:flex;gap:8px;align-items:center;
+  }
+  .note-item .n-del{
+    border:none;background:transparent;color:var(--ink-faint);
+    cursor:pointer; font-size:16px; padding:2px 4px; line-height:1;
+    flex-shrink:0;
+  }
+
+  .field-label{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    color:var(--ink-faint);
+    margin:4px 0 6px;
+    display:block;
+  }
+  textarea, input[type=time]{
+    width:100%;
+    border:1px solid var(--line);
+    background:var(--bg);
+    border-radius:10px;
+    padding:10px 12px;
+    font-family:'Inter',sans-serif;
+    font-size:16px;
+    color:var(--ink);
+    resize:vertical;
+    min-height:44px;
+  }
+  textarea:focus, input[type=time]:focus{outline:2px solid var(--accent); outline-offset:1px;}
+
+  .row-split{display:flex; gap:10px; margin-top:12px;}
+  .row-split > div{flex:1;}
+
+  .swatches{display:flex; gap:8px; margin-top:12px;}
+  .swatch{
+    width:30px;height:30px;border-radius:50%;
+    border:2px solid transparent;
+    cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .swatch.active{border-color:var(--ink);}
+  .swatch svg{width:14px;height:14px;opacity:0;}
+  .swatch.active svg{opacity:1;}
+
+  .notify-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-top:14px;
+    padding:10px 12px;
+    background:var(--bg);
+    border-radius:10px;
+  }
+  .notify-row span{font-size:13px;}
+  .switch{
+    width:40px;height:24px;border-radius:99px;
+    background:var(--line);
+    position:relative;cursor:pointer;
+    border:none; flex-shrink:0;
+  }
+  .switch.on{background:var(--accent);}
+  .switch::after{
+    content:'';
+    position:absolute;top:3px;left:3px;
+    width:18px;height:18px;border-radius:50%;
+    background:#fff;
+    transition:left .15s ease;
+  }
+  .switch.on::after{left:19px;}
+
+  .add-btn{
+    width:100%;
+    margin-top:16px;
+    padding:13px;
+    border:none;
+    border-radius:12px;
+    background:var(--accent);
+    color:#fff;
+    font-family:'Inter',sans-serif;
+    font-weight:600;
+    font-size:14.5px;
+    cursor:pointer;
+  }
+  .add-btn:disabled{opacity:0.45; cursor:default;}
+
+  .toast{
+    position:fixed;
+    bottom:24px;left:50%;
+    transform:translateX(-50%) translateY(20px);
+    background:var(--ink);
+    color:var(--paper);
+    font-size:13px;
+    padding:10px 16px;
+    border-radius:10px;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .2s ease, transform .2s ease;
+    z-index:40;
+    max-width:80%;
+    text-align:center;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="topbar">
+    <div class="brand">Daybook</div>
+    <button class="bell-btn" id="bellBtn" title="Notifications">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+    </button>
+  </div>
+
+  <div class="month-header">
+    <div class="month-title" id="monthTitle">Month<span class="yr" id="yearTitle">Year</span></div>
+    <div class="month-nav">
+      <button class="today-tab" id="todayTab">Today</button>
+      <button class="nav-btn" id="prevBtn" aria-label="Previous month">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <button class="nav-btn" id="nextBtn" aria-label="Next month">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="today-banner" id="todayBanner">
+    <span class="tb-label">Today · reminders</span>
+    <div id="todayBannerList"></div>
+  </div>
+
+  <div class="weekdays" id="weekdays"></div>
+  <div class="grid" id="grid"></div>
+
+  <div class="hint"><b>Tip —</b> tap any date to add notes. Each date can hold as many notes as you like. Turn on the bell to get reminders while this app is open.</div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-head">
+    <div class="sheet-date" id="sheetDate">—</div>
+    <button class="sheet-close" id="sheetClose">&times;</button>
+  </div>
+  <div class="sheet-body">
+    <div class="notes-list" id="notesList"></div>
+
+    <span class="field-label">New note</span>
+    <textarea id="noteText" placeholder="What's happening on this day?" rows="2"></textarea>
+
+    <div class="row-split">
+      <div>
+        <span class="field-label">Time (optional)</span>
+        <input type="time" id="noteTime">
+      </div>
+    </div>
+
+    <span class="field-label" style="margin-top:14px;">Mark as</span>
+    <div class="swatches" id="swatches"></div>
+
+    <div class="notify-row">
+      <span>Remind me at that time</span>
+      <button class="switch" id="notifySwitch"></button>
+    </div>
+
+    <button class="add-btn" id="addBtn">Add note</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  const MONTH_NAMES = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  const WEEKDAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  const TAGS = [
+    {id:'accent', label:'Personal', color:'#2F6F62'},
+    {id:'amber',  label:'Work',     color:'#C08A2E'},
+    {id:'rust',   label:'Reminder', color:'#B15B3E'},
+    {id:'slate',  label:'Health',   color:'#4C6A82'},
+    {id:'plum',   label:'Other',    color:'#7A5C82'}
+  ];
+
+  let today = new Date();
+  let viewYear = today.getFullYear();
+  let viewMonth = today.getMonth();
+  let selectedDate = null; // 'YYYY-MM-DD'
+  let events = {};         // { 'YYYY-MM-DD': [ {id,text,time,tag,notify,fired} ] }
+  let activeTag = TAGS[0].id;
+  let notifyOn = false;
+  let notificationsEnabled = false;
+  let storageReady = false;
+
+  const pad = n => String(n).padStart(2,'0');
+  const dateKey = (y,m,d) => `${y}-${pad(m+1)}-${pad(d)}`;
+  const tagById = id => TAGS.find(t=>t.id===id) || TAGS[0];
+
+  // ---------- storage ----------
+  // Uses localStorage: this file runs standalone (no Claude servers involved),
+  // so everything is saved right on the device, fully offline.
+  const STORAGE_KEY = 'daybook-events';
+  let storageAvailable = true;
+
+  function testStorage(){
+    try{
+      const t = '__daybook_test__';
+      localStorage.setItem(t, '1');
+      localStorage.removeItem(t);
+      return true;
+    }catch(e){
+      return false;
+    }
+  }
+
+  async function loadEvents(){
+    storageAvailable = testStorage();
+    if(!storageAvailable){
+      events = {};
+      showStorageWarning();
+      return;
+    }
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      events = raw ? JSON.parse(raw) : {};
+    }catch(e){
+      events = {};
+    }
+    storageReady = true;
+  }
+  async function saveEvents(){
+    if(!storageAvailable){
+      return; // warning banner already shown; avoid repeat error toasts
+    }
+    try{
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(events));
+    }catch(e){
+      storageAvailable = false;
+      showStorageWarning();
+    }
+  }
+
+  function showStorageWarning(){
+    if(document.getElementById('storageWarning')) return;
+    const banner = document.createElement('div');
+    banner.id = 'storageWarning';
+    banner.style.cssText = 'margin:0 20px 12px; padding:12px 14px; background:var(--rust-soft); border-radius:12px; font-size:12.5px; color:var(--rust); line-height:1.5;';
+    banner.innerHTML = '<b>Notes won\'t be saved on this browser.</b> This usually happens in an in-app browser (Messages, Instagram, etc.) or with strict privacy settings. Try opening this page directly in Chrome or Safari instead — paste the link into the address bar rather than tapping it from another app.';
+    const monthHeader = document.querySelector('.month-header');
+    monthHeader.insertAdjacentElement('afterend', banner);
+  }
+
+  // ---------- toast ----------
+  let toastTimer;
+  function showToast(msg){
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(()=>t.classList.remove('show'), 2200);
+  }
+
+  // ---------- render calendar ----------
+  function renderWeekdays(){
+    const wd = document.getElementById('weekdays');
+    wd.innerHTML = WEEKDAYS.map(d=>`<div>${d}</div>`).join('');
+  }
+
+  function renderTodayBanner(){
+    const banner = document.getElementById('todayBanner');
+    const list = document.getElementById('todayBannerList');
+    const key = dateKey(today.getFullYear(), today.getMonth(), today.getDate());
+    const items = (events[key] || []).filter(ev => ev.time).slice().sort((a,b)=>a.time.localeCompare(b.time));
+    if(!items.length){
+      banner.classList.remove('show');
+      list.innerHTML = '';
+      return;
+    }
+    banner.classList.add('show');
+    list.innerHTML = items.map(ev => `
+      <div class="tb-item">
+        <div class="tb-dot" style="background:${tagById(ev.tag).color}"></div>
+        <span class="tb-time">${ev.time}</span>
+        <span class="tb-text"></span>
+      </div>`).join('');
+    // set text safely (avoid innerHTML injection of note content)
+    const nodes = list.querySelectorAll('.tb-text');
+    items.forEach((ev,i)=>{ nodes[i].textContent = ev.text; });
+  }
+
+  function renderMonth(){
+    document.getElementById('monthTitle').innerHTML =
+      `${MONTH_NAMES[viewMonth]}<span class="yr">${viewYear}</span>`;
+    renderTodayBanner();
+
+    const firstWeekday = new Date(viewYear, viewMonth, 1).getDay();
+    const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+    const daysInPrevMonth = new Date(viewYear, viewMonth, 0).getDate();
+
+    const grid = document.getElementById('grid');
+    grid.innerHTML = '';
+
+    const totalCells = Math.ceil((firstWeekday + daysInMonth) / 7) * 7;
+
+    for(let i=0;i<totalCells;i++){
+      const cell = document.createElement('div');
+      let dayNum, cellYear=viewYear, cellMonth=viewMonth, isPad=false;
+
+      if(i < firstWeekday){
+        dayNum = daysInPrevMonth - firstWeekday + i + 1;
+        cellMonth = viewMonth - 1;
+        isPad = true;
+      } else if(i >= firstWeekday + daysInMonth){
+        dayNum = i - firstWeekday - daysInMonth + 1;
+        cellMonth = viewMonth + 1;
+        isPad = true;
+      } else {
+        dayNum = i - firstWeekday + 1;
+      }
+      if(cellMonth < 0){ cellMonth = 11; cellYear -= 1; }
+      if(cellMonth > 11){ cellMonth = 0; cellYear += 1; }
+
+      const key = dateKey(cellYear, cellMonth, dayNum);
+      cell.className = 'cell' + (isPad ? ' pad' : '');
+      const isToday = !isPad && cellYear===today.getFullYear() && cellMonth===today.getMonth() && dayNum===today.getDate();
+      if(isToday) cell.classList.add('today');
+      if(!isPad && key===selectedDate) cell.classList.add('selected');
+
+      cell.innerHTML = `<div class="num">${dayNum}</div>`;
+
+      const dayEvents = events[key];
+      if(dayEvents && dayEvents.length){
+        const dotsWrap = document.createElement('div');
+        dotsWrap.className = 'dots';
+        dayEvents.slice(0,6).forEach(ev=>{
+          const dot = document.createElement('div');
+          dot.className = 'dot';
+          dot.style.background = tagById(ev.tag).color;
+          dotsWrap.appendChild(dot);
+        });
+        cell.appendChild(dotsWrap);
+      }
+
+      if(!isPad){
+        cell.addEventListener('click', ()=> openSheet(key));
+      }
+      grid.appendChild(cell);
+    }
+  }
+
+  // ---------- sheet ----------
+  function renderSwatches(){
+    const wrap = document.getElementById('swatches');
+    wrap.innerHTML = '';
+    TAGS.forEach(tag=>{
+      const s = document.createElement('div');
+      s.className = 'swatch' + (tag.id===activeTag ? ' active' : '');
+      s.style.background = tag.color;
+      s.title = tag.label;
+      s.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg>`;
+      s.addEventListener('click', ()=>{ activeTag = tag.id; renderSwatches(); });
+      wrap.appendChild(s);
+    });
+  }
+
+  function formatSheetDate(key){
+    const [y,m,d] = key.split('-').map(Number);
+    const dt = new Date(y, m-1, d);
+    return dt.toLocaleDateString(undefined, { weekday:'long', month:'long', day:'numeric', year:'numeric' });
+  }
+
+  function renderNotesList(){
+    const wrap = document.getElementById('notesList');
+    const list = events[selectedDate] || [];
+    if(!list.length){
+      wrap.innerHTML = `<div class="empty-note">No notes yet for this date.</div>`;
+      return;
+    }
+    wrap.innerHTML = '';
+    list.slice().sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99')).forEach(ev=>{
+      const item = document.createElement('div');
+      item.className = 'note-item';
+      item.style.borderLeftColor = tagById(ev.tag).color;
+      item.innerHTML = `
+        <div class="n-tick" style="background:${tagById(ev.tag).color}"></div>
+        <div class="n-body">
+          <div class="n-text"></div>
+          <div class="n-meta">${ev.time ? `<span>${ev.time}</span>` : ''}${ev.notify ? '<span>🔔</span>' : ''}</div>
+        </div>
+        <button class="n-del" title="Delete">&times;</button>
+      `;
+      item.querySelector('.n-text').textContent = ev.text;
+      item.querySelector('.n-del').addEventListener('click', async ()=>{
+        events[selectedDate] = (events[selectedDate]||[]).filter(x=>x.id!==ev.id);
+        if(events[selectedDate].length===0) delete events[selectedDate];
+        await saveEvents();
+        renderNotesList();
+        renderMonth();
+        renderTodayBanner();
+      });
+      wrap.appendChild(item);
+    });
+  }
+
+  function openSheet(key){
+    selectedDate = key;
+    document.getElementById('sheetDate').textContent = formatSheetDate(key);
+    document.getElementById('noteText').value = '';
+    document.getElementById('noteTime').value = '';
+    activeTag = TAGS[0].id;
+    notifyOn = false;
+    updateNotifySwitch();
+    renderSwatches();
+    renderNotesList();
+    renderMonth();
+    document.getElementById('scrim').classList.add('show');
+    document.getElementById('sheet').classList.add('show');
+  }
+  function closeSheet(){
+    document.getElementById('scrim').classList.remove('show');
+    document.getElementById('sheet').classList.remove('show');
+    selectedDate = null;
+    renderMonth();
+  }
+
+  function updateNotifySwitch(){
+    const sw = document.getElementById('notifySwitch');
+    sw.classList.toggle('on', notifyOn);
+  }
+
+  async function addNote(){
+    const text = document.getElementById('noteText').value.trim();
+    if(!text) return;
+    const time = document.getElementById('noteTime').value;
+    if(notifyOn && !time){
+      showToast('Add a time to set a reminder');
+      return;
+    }
+    if(notifyOn && !notificationsEnabled){
+      showToast('Turn on the bell (top right) to enable reminders');
+    }
+    const ev = {
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2,6),
+      text, time: time || null,
+      tag: activeTag,
+      notify: !!(notifyOn && time),
+      fired: false
+    };
+    if(!events[selectedDate]) events[selectedDate] = [];
+    events[selectedDate].push(ev);
+    await saveEvents();
+    document.getElementById('noteText').value = '';
+    document.getElementById('noteTime').value = '';
+    notifyOn = false;
+    updateNotifySwitch();
+    renderNotesList();
+    renderMonth();
+  }
+
+  // ---------- notifications ----------
+  const notifSupported = ('Notification' in window);
+
+  async function toggleNotifications(){
+    if(!notifSupported){
+      showToast('This browser can\'t show system alerts — timed notes still appear in the "Today" banner when you open the app');
+      return;
+    }
+    if(Notification.permission === 'granted'){
+      notificationsEnabled = !notificationsEnabled;
+    } else {
+      const perm = await Notification.requestPermission();
+      notificationsEnabled = perm === 'granted';
+      if(!notificationsEnabled) showToast('Notifications were not allowed');
+    }
+    document.getElementById('bellBtn').classList.toggle('on', notificationsEnabled);
+    if(notificationsEnabled) showToast('Reminders on — keep this tab open to receive them');
+  }
+
+  function checkDueReminders(){
+    if(!notificationsEnabled) return;
+    const now = new Date();
+    const nowKey = dateKey(now.getFullYear(), now.getMonth(), now.getDate());
+    const nowHM = pad(now.getHours()) + ':' + pad(now.getMinutes());
+    const list = events[nowKey];
+    if(!list) return;
+    let changed = false;
+    list.forEach(ev=>{
+      if(ev.notify && !ev.fired && ev.time && ev.time <= nowHM){
+        try{
+          new Notification('Daybook reminder', { body: ev.text });
+        }catch(e){}
+        ev.fired = true;
+        changed = true;
+      }
+    });
+    if(changed) saveEvents();
+  }
+
+  // ---------- nav ----------
+  function goToday(){
+    viewYear = today.getFullYear();
+    viewMonth = today.getMonth();
+    renderMonth();
+  }
+  function prevMonth(){
+    viewMonth -= 1;
+    if(viewMonth < 0){ viewMonth = 11; viewYear -= 1; }
+    renderMonth();
+  }
+  function nextMonth(){
+    viewMonth += 1;
+    if(viewMonth > 11){ viewMonth = 0; viewYear += 1; }
+    renderMonth();
+  }
+
+  // ---------- wire up ----------
+  document.getElementById('prevBtn').addEventListener('click', prevMonth);
+  document.getElementById('nextBtn').addEventListener('click', nextMonth);
+  document.getElementById('todayTab').addEventListener('click', goToday);
+  document.getElementById('bellBtn').addEventListener('click', toggleNotifications);
+  document.getElementById('sheetClose').addEventListener('click', closeSheet);
+  document.getElementById('scrim').addEventListener('click', closeSheet);
+  document.getElementById('addBtn').addEventListener('click', addNote);
+  document.getElementById('notifySwitch').addEventListener('click', ()=>{
+    notifyOn = !notifyOn;
+    updateNotifySwitch();
+  });
+
+  // ---------- swipe between months ----------
+  function wireSwipe(){
+    const grid = document.getElementById('grid');
+    let startX = 0, startY = 0, tracking = false;
+    const container = document.querySelector('.app');
+    container.addEventListener('touchstart', (e)=>{
+      if(document.getElementById('sheet').classList.contains('show')) return;
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      tracking = true;
+    }, {passive:true});
+    container.addEventListener('touchend', (e)=>{
+      if(!tracking) return;
+      tracking = false;
+      const dx = e.changedTouches[0].clientX - startX;
+      const dy = e.changedTouches[0].clientY - startY;
+      if(Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.5){
+        if(dx < 0) nextMonth(); else prevMonth();
+      }
+    }, {passive:true});
+  }
+
+  async function init(){
+    try{
+      if(!notifSupported){
+        document.getElementById('bellBtn').classList.add('unsupported');
+      }
+      renderWeekdays();
+      await loadEvents();
+      renderMonth();
+      wireSwipe();
+      setInterval(()=>{
+        // keep "today" accurate if app stays open across midnight
+        today = new Date();
+        checkDueReminders();
+        renderTodayBanner();
+      }, 20000);
+    }catch(err){
+      const grid = document.getElementById('grid');
+      grid.innerHTML = '';
+      const msg = document.createElement('div');
+      msg.style.cssText = 'grid-column:1/-1; padding:20px 4px; font-size:13px; color:var(--rust); font-family:Inter,sans-serif;';
+      msg.textContent = 'Something didn\'t load correctly (' + (err && err.message ? err.message : 'unknown error') + '). Try opening this file in Safari directly instead of a preview screen.';
+      grid.appendChild(msg);
+    }
+  }
+
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>
